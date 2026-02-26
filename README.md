@@ -46,7 +46,6 @@ Modify the configs in the above path to specify the model and other evaluation p
 All evaluation is built on:
 - `lighteval` for non-code tasks
 - `evalplus` for code pass@1 metrics
-- `fannorflop` ?
 
 📁 The datasets are available on HuggingFace:
 ?
