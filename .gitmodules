@@ -1,0 +1,3 @@
+[submodule "frameworks/lighteval_qimma"]
+	path = frameworks/lighteval_qimma
+	url = https://github.com/tiiuae/lighteval_qimma.git
