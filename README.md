@@ -1,25 +1,61 @@
-<h1 align="center"><strong>QIMMA LEADERBOARD</strong></h1>
-<h3 align="center">A platform for evaluating and comparing the performance of Arabic Large Language Models (LLMs)</h3>
+<h1 align="center"><strong>QIMMA قِمّة ⛰</strong></h1>
+<h3 align="center">A quality-first Arabic LLM leaderboard that validates benchmarks before evaluating models.</h3>
 
 <p align="center">
-  <a href="https://github.com/tiiuae/QIMMA-leaderboard.git">GitHub</a>
+  <a href="https://huggingface.co/blog/tiiuae/qimma-arabic-leaderboard">📖BlogPost</a>
+  <a href="https://huggingface.co/spaces/qimma/leaderboard">🏆Leaderboard</a>
+  <a href="https://arxiv.com/">📄Paper</a>
 </p>
 
----
+
 
 ## ⛰️ QIMMA Leaderboard
 **QIMMA** is a quality-assured Arabic LLM leaderboard that implements systematic benchmark validation at its core. Benchmarks were aggregated based on a multi-model assessment pipeline, which combines automated LLM judgment with human review to surface and resolve systematic quality issues in well-established Arabic benchmarks before evaluation. 
 
 ### 💡Leaderboard Main Feature:
-- A well curated, multi-domain, multi-task evaluation suite of over 52k samples.
-- Tasks that are grounded predominantly in native Arabic content (with the exception of code evaluation tasks).
-- Code evaluation tasks, which are language-agnostic by nature, with preserved linguistic authenticity and cultural nuance without the compromise of loss in translated benchmarks. 
-- Transparent implementation via LightEval and public release of per-sample inference outputs make QIMMA a reproducible and community-extensible foundation for Arabic NLP evaluation.
----
+- **99% native Arabic content** The only exception is code evaluation, which is inherently language-agnostic.
+- **Multi-jurisdictional legal coverage** Pairing Saudi and Moroccan legal benchmarks reflects the real diversity of Arabic legal systems which is something single-country leaderboards miss.
+- **First Arabic leaderboard with code evaluation** QIMMA integrates Arabic-adapted versions of HumanEval+ and MBPP+, making it possible to assess coding capability with Arabic-language problem statements.
+- **MSA and dialectal coverage** The cultural subsets include Gulf, Levant, Egypt, and North Africa, acknowledging that Arabic is not monolithic.
 
-## 🚀 Key Results
+<i>QIMMA is the only platform combining all five properties: open source, predominantly native Arabic content, systematic quality validation, code evaluation, and public per-sample inference outputs.</i>
 
----
+
+
+## 🚀 Key Observations
+
+The pipeline revealed recurring quality issues across benchmarks; not isolated errors, but **systematic patterns** reflecting gaps in how benchmarks were originally constructed. Interestingly, dataset size does not predict quality. Large benchmarks can have significant issues; smaller ones can be clean. Scale alone is not a quality guarantee. Code benchmarks, on the other hand, required a different intervention. Rather than discarding samples, we **refined the Arabic problem statements** in 3LM's Arabic adaptations of HumanEval+ and MBPP+ leaving task identifiers, reference solutions, and test suites completely unchanged; the modification rates were striking. To view the details and the numbers, checkout our <a href="https://huggingface.co/blog/tiiuae/qimma-arabic-leaderboard">blogpost</a>.
+
+
+## 📊 Evaluation Setup
+
+### Evaluation Framework
+
+QIMMA uses [LightEval](https://github.com/huggingface/lighteval), [EvalPlus](https://github.com/evalplus/evalplus) and [FannOrFlop](https://github.com/mbzuai-oryx/FannOrFlop) as its evaluation framework, chosen for consistency, multilingual community adoption, and reproducibility.
+
+### Metrics by Task Type
+
+| Task Type | Metric | Benchmarks |
+|---|---|---|
+| MCQ | Normalized Log-Likelihood accuracy | AraDiCE-Culture, ArabicMMLU, ArabCulture, PalmX, 3LM STEM, MedArabiQ, GAT, MedAraBench, AraTrust |
+| Multi-select MCQ | Probability mass on gold choices | MizanQA |
+| Generative QA | F1 BERTScore (AraBERT v02) | MedArabiQ, ArabLegalQA |
+| Code | Pass@1 | 3LM HumanEval+, 3LM MBPP+ |
+
+### Prompt Templates
+
+QIMMA standardizes prompting by question format, with six template types:
+
+- **MCQ**: generic multiple choice
+- **MCQ-C**: multiple choice with context passage
+- **MCQ-I**: multiple choice with specific instructions (GAT analogy/completion)
+- **QA**: generic open-ended QA
+- **QA-C**: QA with context
+- **QA-F**: fill-in-the-blank QA
+
+![image](https://cdn-uploads.huggingface.co/production/uploads/659bc8a7b0f43ed69f0b2300/C-WxGverw4w_pnf6IRUsB.png)
+
+All prompts are in Arabic. For MizanQA and ArabCulture, benchmark-specific system prompts from the original papers are preserved.
 
 <!-- ## 📦 How to Use the Benchmark -->
 ## 📦 Evaluate Your Model
@@ -43,23 +79,21 @@ bash run_all_evals.sh
 ```
 Modify the configs in the above path to specify the model and other evaluation parameters (e.g., chat_template, engine, etc.).
 
-All evaluation is built on:
-- `lighteval` for non-code tasks
-- `evalplus` for code pass@1 metrics
-
-📁 The datasets are available on HuggingFace:
-?
-
----
 
 ## 🪪 Licence
 
 [Falcon LLM Licence](https://falconllm.tii.ae/falcon-terms-and-conditions.html)
 
 
-## 📝 Citation
-
-If you use QIMMA in your research, please cite our [paper]():
+## 📚 Citation
 
 ```bibtex
+@misc{alqadi2026qimma,
+  title     = {Are Arabic Benchmarks Reliable? QIMMA's Quality-First Approach to LLM Evaluation},
+  author    = {AlQadi, Leen and Alzubaidi, Ahmed and Alobeidli, Hamza and Alhammadi, Maitha 
+               and Alyafeai, Mohammed and Alsuwaidi, Shaikha and Alkaabi, Omar 
+               and Boussaha, Basma El Amel and Hacid, Hakim},
+  year      = {2026},
+  institution = {Technology Innovation Institute, Abu Dhabi, UAE}
+}
 ```

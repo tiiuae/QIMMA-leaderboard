@@ -1,10 +1,9 @@
-backend: evalplus_arabic
-model: Qwen/Qwen3-4B-Base
 engine: vllm
+model: Qwen/Qwen3-4B-Base
 tp: 8
-dtype: auto
-dataset: humaneval
+dataset: mbbplus
 greedy: True
-chat_template: False
+chat_template: True
 thinking_mode: False
-trailing_newline: True
+output_file: results
+backend: evalplus_qimma

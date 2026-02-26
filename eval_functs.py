@@ -13,7 +13,6 @@ def _lighteval_accelerate(config):
     """
     model = config["model"] 
     TASKS  = config["tasks"]
-    CUSTOM_TASKS  = config["custom_tasks"] 
     OUTPUT_DIR  = config["OUTPUT_DIR"]
         
     model_args = f"model_name={model},dtype={config['precision']},trust_remote_code={config.get('trust_remote_code', False)},batch_size={config.get('batch_size', 1)}"
@@ -35,7 +34,6 @@ def _lighteval_accelerate(config):
         f"{model_args}{model_parallel} "
         f"'{TASKS}' "
         f"--output-dir {OUTPUT_DIR} "
-        f"--custom-tasks {CUSTOM_TASKS} "
         f"{template} "
         f"{disable_thinking} "
         f"{save_details} "
@@ -48,65 +46,59 @@ def _lighteval_vllm(config):
     """
         Construct the lighteval command generic to all tasks/custom_tasks where vllm is deployed
     """
-    model = config["model"] 
+    model = config['model']
     TASKS  = config["tasks"]
-    CUSTOM_TASKS  = config["custom_tasks"] 
     OUTPUT_DIR  = config["OUTPUT_DIR"]
-        
-    model_args = f"model_name={model},dtype={config['precision']},trust_remote_code={config.get('trust_remote_code', False)},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.9)}"
-        
+    model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.85)},cache_dir={config.get('cache_dir', '.cache_vllm')}"
+            
     max_samples = f"--max-samples {config.get('max_samples')}" if config.get('max_samples') else ""
     save_details = f"--save-details " if config.get('save_details') else ""
     template = f"--use-chat-template " if config.get('chat_template', False) else ""
     disable_thinking = f"--disable-thinking " if config.get('disable_thinking', False) else ""
+    multilingual = f"--load-tasks-multilingual" if config.get('load-tasks-multilingual') else ""
 
     command = (
         f"lighteval vllm "
         f"{model_args} "
         f"'{TASKS}' "
         f"--output-dir {OUTPUT_DIR} "
-        f"--custom-tasks {CUSTOM_TASKS} "
         f"{template} "
         f"{disable_thinking} "
+        f"{multilingual} "
         f"{save_details} "
         f"{max_samples} "
     )
-    
     return command
 
 
-def evalplus_arabic(config):
+def evalplus_qimma(config):
 
     model = config["model"]
     dataset = config["dataset"]
     backend = config.get("engine")
 
     tp = f"--tp {config.get('tp')} " if (config.get('tp') and backend == 'vllm') else ""
-    dtype = f"--dtype {config.get('dtype')}" if config.get('dtype') else ""
-    
-    
+    # dtype = f"--dtype {config.get('dtype')}" if config.get('dtype') else ""
+
+
     greedy = "--greedy" if config.get("greedy") else ""
     force_base_prompt =  f"--force_base_prompt" if not config.get("chat_template") else ""
     enable_thinking = f"--enable_thinking {config.get('thinking_mode')}"  if config.get('thinking_mode') else ""
-    trailing_newline = f"--trailing_newline {config.get('trailing_newline')}"  if config.get('trailing_newline') else ""
-
+    # trailing_newline = f"--trailing_newline {config.get('trailing_newline')}"  if config.get('trailing_newline') else ""
+    output_file = f"--output-file {config.get('output_file')}"  if config.get('output_file') else "--output-file results"
     command = (
         "evalplus.evaluate "
         f"--model {model} "
         f"--dataset {dataset} "         
         f"--backend {backend} "   
-        f"{tp} {dtype} "
+        f"{tp} "
+        # f"{dtype} "
         f"{greedy} "
-        f"{force_base_prompt} {enable_thinking} {trailing_newline}"
+        f"{force_base_prompt} {enable_thinking}" 
+        # f"{trailing_newline}"
+        f"{output_file}"
 
     )
-
-    return command
-
-def fannorflop(config):
-    #TODO: create fannorflop
-    command = ""
-
     return command
 
 def eval_local(command):       
@@ -114,8 +106,7 @@ def eval_local(command):
 
 eval_mapper = {
     "lighteval": lighteval,
-    "evalplus_arabic": evalplus_arabic,
-    "fannorflop": fannorflop
+    "evalplus_qimma": evalplus_qimma
 }
 
 def main(args):
@@ -142,11 +133,5 @@ if __name__ == '__main__':
     parser.add_argument('-c', '--config', help='path for yaml eval config')
     
     args = parser.parse_args()
-    
-    # if args.options:
-    #     print("Available Eval functions\n#########################")
-    #     for k, _ in eval_mapper.items():
-    #         print(k)
-    #     os.exit(0)
     
     main(args)
