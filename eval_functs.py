@@ -2,6 +2,7 @@ from argparse import ArgumentParser
 import subprocess
 import os, sys
 import yaml
+import string
 
 
 def lighteval(config):
@@ -53,7 +54,7 @@ def _lighteval_vllm(config):
             
     max_samples = f"--max-samples {config.get('max_samples')}" if config.get('max_samples') else ""
     save_details = f"--save-details " if config.get('save_details') else ""
-    template = f"--use-chat-template " if config.get('chat_template', False) else ""
+    # template = f"--use-chat-template " if config.get('chat_template', False) else ""
     disable_thinking = f"--disable-thinking " if config.get('disable_thinking', False) else ""
     multilingual = f"--load-tasks-multilingual" if config.get('load-tasks-multilingual') else ""
 
@@ -62,7 +63,7 @@ def _lighteval_vllm(config):
         f"{model_args} "
         f"'{TASKS}' "
         f"--output-dir {OUTPUT_DIR} "
-        f"{template} "
+        # f"{template} "
         f"{disable_thinking} "
         f"{multilingual} "
         f"{save_details} "
@@ -101,12 +102,34 @@ def evalplus_qimma(config):
     )
     return command
 
-def eval_local(command):       
-    subprocess.run([f"{command}"], shell=True ,check=True)
+def eval_local(backend, command):       
+    if backend == "FannOrFlop":
+        subprocess.run(f"{command}",
+                        shell=True,
+                        check=True,
+                        cwd=os.path.join("frameworks", "FannOrFlop", "evaluation")
+                    )
+    subprocess.run(f"{command}", shell=True ,check=True)
+
+def fannOrFlop(config):
+    model = config["model"]
+    evaluation_script = string.Template(config["evaluation_script"]).safe_substitute(os.environ)
+    chat_template = "--apply_chat_template" if (config.get("chat_template", None) and (evaluation_script == 'generate') ) else ""
+    dp = " --dp" if (config.get("dp", None) and (evaluation_script == 'generate') ) else ""
+
+    command = (
+        f"python {evaluation_script}.py "
+        f"--model {model} "
+        f"{chat_template} "
+        f"{dp} "
+    )
+
+    return command
 
 eval_mapper = {
     "lighteval": lighteval,
-    "evalplus_qimma": evalplus_qimma
+    "evalplus_qimma": evalplus_qimma,
+    "FannOrFlop": fannOrFlop
 }
 
 def main(args):
@@ -124,7 +147,7 @@ def main(args):
 
     command = eval_func(config)    
     
-    eval_local(command)
+    eval_local(backend, command)
 
 
 if __name__ == '__main__':

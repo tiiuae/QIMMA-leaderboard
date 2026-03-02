@@ -1,6 +1,5 @@
 engine: vllm ##values: accelerate, vllm
-model: Qwen/Qwen2.5-7B-Instruct
-chat_template: True
+model: Qwen/Qwen3-4B-Base
 disable_thinking: false ## if set to true, the model will not disable thinking (needed for qwen3 models)
 
 precision: bfloat16
