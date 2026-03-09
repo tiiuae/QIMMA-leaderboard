@@ -144,7 +144,6 @@ def main(args):
         command = eval_mapper(config)
         print("the passed eval is not defined")
 
-
     command = eval_func(config)    
     
     eval_local(backend, command)
