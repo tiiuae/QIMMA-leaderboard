@@ -1,17 +1,13 @@
 engine: vllm ##values: accelerate, vllm
 model: Qwen/Qwen3-4B-Base
-disable_thinking: false ## if set to true, the model will not disable thinking (needed for qwen3 models)
 
-precision: bfloat16
+model_type: base ##values: base or instruct
+remove_reasoning_tags: True
 load-tasks-multilingual: True
 save_details: True
-OUTPUT_DIR: results
+OUTPUT_DIR: lighteval_results
 
-## accelerate (will be used if engine is set to accelerate)
-DP: 1  ## specify data parallelism  (copies of the model to run in parallel)
-MP: 1  ## how many gpus each copy of the model will be using
-
-## vllm (will be used if engine is set to vllm)
+## vllm
 tp: 1  ## specify tensor parallelism required for vllm
 gpu_memory_utilization: 0.9  ## specify gpu_memory_utilization required for vllm
 cache_dir: .cache_vllm

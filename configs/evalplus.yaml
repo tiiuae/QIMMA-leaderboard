@@ -1,9 +1,10 @@
 engine: vllm
 model: Qwen/Qwen3-4B-Base
+
+model_type: base ##values: base or instruct
 tp: 1
 dataset: mbbplus
 greedy: True
-chat_template: True
 thinking_mode: False
-output_file: results
+output_file: evalplus_results
 backend: evalplus_qimma

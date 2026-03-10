@@ -1,5 +1,7 @@
 model: Qwen/Qwen3-4B-Base
-evaluation_script: ${EVAL_SCRIPT} #generate or bertScore
-chat_template: True
+
+model_type: base ##values: base or instruct
+evaluation_script: ${EVAL_SCRIPT} ##values: generate or bertScore
 dp: True
+RESULTS_DIR: FannOrFlop_results
 backend: FannOrFlop

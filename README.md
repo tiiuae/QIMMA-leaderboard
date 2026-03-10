@@ -62,7 +62,7 @@ All prompts are in Arabic. For MizanQA and ArabCulture, benchmark-specific syste
 
 1. Clone QIMMA-leaderboard repo
 ```bash
-git clone https://github.com/tiiuae/QIMMA-leaderboard.git
+git clone --recurse-submodules https://github.com/tiiuae/QIMMA-leaderboard.git
 ```
 2. Setup your conda environment and install required modules
 ```bash
