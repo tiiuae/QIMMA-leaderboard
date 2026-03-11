@@ -2,7 +2,7 @@
 #-----------------
 ##Set up lighteval
 #-----------------
-PYTHON DEPENDENCIES: install LightEval in editable mode from its path, plus dependencies
+# PYTHON DEPENDENCIES: install LightEval in editable mode from its path, plus dependencies
 pip install -e frameworks/lighteval_qimma[multilingual,vllm]
 pip install -U vllm --extra-index-url https://wheels.vllm.ai/nightly
 pip install --upgrade pip &&  pip install "numpy<2" &&  pip install accelerate &&  pip install language_data
@@ -20,7 +20,6 @@ pip install -e frameworks/evalplus_qimma
 #------------------
 ##Set up FannorFlop
 #------------------
-apt-get update && apt-get install -y git-lfs
 pip install -r frameworks/FannOrFlop/requirements.txt
 
 pip install git+https://github.com/huggingface/transformers.git
