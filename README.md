@@ -72,12 +72,22 @@ bash install_req.sh
 huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored locally  
 ```
 
-3. Launch evaluation scripts
+3. Modify the configs to specify the model and other evaluation parameters (e.g., chat_template, engine, etc.) for each evaluation framework:
+
+```bash
+📁 QIMMA-leaderboard
+  📁 configs
+    📄 evalplus.yaml
+    📄 FannOrFlop.yaml
+    📄 lighteval.yaml
+```
+
+4. Launch evaluation scripts
 
 ```bash
 bash run_all_evals.sh
 ```
-Modify the configs in the above path to specify the model and other evaluation parameters (e.g., chat_template, engine, etc.).
+
 
 
 ## 🪪 Licence

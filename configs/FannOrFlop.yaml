@@ -1,7 +1,7 @@
 model: Qwen/Qwen3-4B-Base
 
 model_type: base ##values: base or instruct
-evaluation_script: ${EVAL_SCRIPT} ##values: generate or bertScore
+evaluation_script: ${EVAL_SCRIPT} ##values: generate or bertscore
 dp: True
-RESULTS_DIR: FannOrFlop_results
+RESULTS_DIR: ../../../FannOrFlop_results #do not change: ../../../
 backend: FannOrFlop

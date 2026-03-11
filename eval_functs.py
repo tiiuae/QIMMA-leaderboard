@@ -77,12 +77,16 @@ def fannOrFlop(config):
     evaluation_script = string.Template(config["evaluation_script"]).safe_substitute(os.environ)
     chat_template = "--apply_chat_template " if ((config.get("model_type") != "base") and (evaluation_script == 'generate') ) else ""
     dp = "--dp " if (config.get("dp", None) and (evaluation_script == 'generate') ) else ""
-    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}" if (evaluation_script == 'bertScore') else ""
+    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}" #if (evaluation_script == 'bertScore') else ""
+    gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')}"
+    generation_dir = f"--gen_dir {gen_path_name} " if evaluation_script == 'bertscore' else ""
+
     command = (
         f"python {evaluation_script}.py "
         f"--model {model} "
         f"{chat_template}"
         f"{dp}"
+        f"{generation_dir}"
         f"{output_dir}"
     )
 
