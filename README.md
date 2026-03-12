@@ -90,8 +90,8 @@ huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored 
 4. Launch evaluation scripts
 
 ```bash
-bash run_all_evals.sh --model <model_name> --type <model_type: base or instruct> 
-#example: bash run_all_evals.sh --model Qwen/Qwen3-4B-Base -type base
+bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --framework <Valid options: all, LightEval, EvalPlus, FannOrFlop>
+#example: bash run_all_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all
 ```
 
 
