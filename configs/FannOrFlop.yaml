@@ -1,6 +1,6 @@
-model: Qwen/Qwen3-4B-Base
+model: ${MODEL_NAME}
 
-model_type: base ##values: base or instruct
+model_type: ${MODEL_TYPE} ##values: base or instruct
 evaluation_script: ${EVAL_SCRIPT} ##values: generate or bertscore
 dp: True
 RESULTS_DIR: ../../../FannOrFlop_results #do not change: ../../../

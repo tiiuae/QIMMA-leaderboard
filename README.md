@@ -77,7 +77,7 @@ bash install_req.sh
 huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored locally  
 ```
 
-3. Modify the configs to specify the model and other evaluation parameters (e.g., chat_template, engine, etc.) for each evaluation framework:
+3. Modify the configs to specify any specific evaluation parameters (e.g., tp, dp, etc.) for each evaluation framework:
 
 ```bash
 📁 QIMMA-leaderboard
@@ -90,7 +90,8 @@ huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored 
 4. Launch evaluation scripts
 
 ```bash
-bash run_all_evals.sh
+bash run_all_evals.sh --model <model_name> --type <model_type: base or instruct> 
+#example: bash run_all_evals.sh --model Qwen/Qwen3-4B-Base -type base
 ```
 
 

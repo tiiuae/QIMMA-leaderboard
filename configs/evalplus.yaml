@@ -1,7 +1,7 @@
 engine: vllm
-model: Qwen/Qwen3-4B-Base
+model: ${MODEL_NAME}
 
-model_type: base ##values: base or instruct
+model_type: ${MODEL_TYPE} ##values: base or instruct
 tp: 1
 dataset: mbbplus
 greedy: True
