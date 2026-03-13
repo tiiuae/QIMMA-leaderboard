@@ -70,7 +70,7 @@ git clone --recurse-submodules https://github.com/tiiuae/QIMMA-leaderboard.git
 ```
 2. Setup your conda environment and install required modules
 ```bash
-conda create -n qimma_eval python==3.11
+conda create -n qimma_eval python==3.11 -y
 conda activate qimma_eval
 cd QIMMA-leaderboard/
 bash install_req.sh
@@ -90,8 +90,8 @@ huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored 
 4. Launch evaluation scripts
 
 ```bash
-bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --framework <Valid options: all, LightEval, EvalPlus, FannOrFlop>
-#example: bash run_all_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all
+bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --framework <Valid options: all, LightEval, EvalPlus, FannOrFlop> --tp <tensor parallelism> --dtype <torch_type default auto>
+#example: bash run_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all --tp=8 --dtype auto
 ```
 
 

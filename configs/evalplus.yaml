@@ -2,9 +2,9 @@ engine: vllm
 model: ${MODEL_NAME}
 
 model_type: ${MODEL_TYPE} ##values: base or instruct
-tp: 1
+tp: ${TP} ## specify tensor parallelism required for vllm
 dataset: mbbplus
 greedy: True
-thinking_mode: False
+dtype: auto
 output_file: evalplus_results
 backend: evalplus_qimma

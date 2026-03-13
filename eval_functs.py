@@ -11,7 +11,7 @@ def lighteval_vllm(config):
     model = config['model'].strip()
     TASKS  = config["tasks"].strip()
     OUTPUT_DIR  = config.get("OUTPUT_DIR", "lighteval_resutls").strip()
-    model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.85)},cache_dir={config.get('cache_dir', '.cache_vllm').strip()}"
+    model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.85)},cache_dir={config.get('cache_dir', '.cache_vllm').strip()},language_model_only=True,enforce_eager=True,dtype=${config.get('dtype', 'auto')}"
     
     if config.get("model_type") == "base":
         model_args = model_args + f",override_chat_template=True"
@@ -47,7 +47,6 @@ def evalplus_qimma(config):
     greedy = "--greedy" if config.get("greedy") else ""
     
     force_base_prompt =  f"--force_base_prompt" if config.get("model_type")=="base" else ""
-    enable_thinking = f"--enable_thinking {config.get('thinking_mode')}"  if config.get('thinking_mode') else ""
     output_file = f"--output-dir {config.get('output_dir')}"  if config.get('output_dir') else "--output-dir evalplus_results"
     command = (
         "evalplus.evaluate "
@@ -55,8 +54,9 @@ def evalplus_qimma(config):
         f"--dataset {dataset} "         
         f"--backend {backend} "   
         f"{tp} "
+        f"--dtype {config.get('dtype', 'auto')} "
         f"{greedy} "
-        f"{force_base_prompt} {enable_thinking} " 
+        f"{force_base_prompt} " 
         f"{output_file}"
 
     )
@@ -77,6 +77,7 @@ def fannOrFlop(config):
     evaluation_script = string.Template(config["evaluation_script"]).safe_substitute(os.environ)
     chat_template = "--apply_chat_template " if ((config.get("model_type") != "base") and (evaluation_script == 'generate') ) else ""
     dp = "--dp " if (config.get("dp", None) and (evaluation_script == 'generate') ) else ""
+    tp = f"--tp {config.get('tp')} " if (config.get('tp', None) and (evaluation_script == 'generate') ) else ""
     output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}" #if (evaluation_script == 'bertScore') else ""
     gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')}"
     generation_dir = f"--gen_dir {gen_path_name} " if evaluation_script == 'bertscore' else ""
@@ -86,6 +87,8 @@ def fannOrFlop(config):
         f"--model {model} "
         f"{chat_template}"
         f"{dp}"
+        f"{tp}"
+        f"--dtype {config.get('dtype', 'auto')} "
         f"{generation_dir}"
         f"{output_dir}"
     )

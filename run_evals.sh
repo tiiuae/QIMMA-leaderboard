@@ -5,6 +5,8 @@ while [[ "$#" -gt 0 ]]; do
         --model) export MODEL_NAME="$2"; shift ;;
         --type) export MODEL_TYPE="$2"; shift ;;
         --framework) export FRAMEWORK="$2"; shift ;;
+        --tp) export TP="$2"; shift ;;
+        --dtype) export DTYPE="$2"; shift ;;
     esac
     shift
 done
@@ -26,6 +28,10 @@ if [[ -z "${FRAMEWORK:-}" ]]; then
     echo "<LightEval>    <runs all LightEval framework>"
     echo "<EvalPlus>    <runs all EvalPlus framework>"
     echo "<FannOrFlop>    <runs all FannOrFlop framework>"
+    exit 1
+fi
+if [[ -z "${TP:-}" ]]; then
+    echo "Error: --tp is required! example --tp 4"
     exit 1
 fi
 
