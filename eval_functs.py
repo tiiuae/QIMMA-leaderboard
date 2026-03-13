@@ -1,22 +1,25 @@
 from argparse import ArgumentParser
 import subprocess
-import os, sys
+import os
 import yaml
 import string
 
 def lighteval_vllm(config):
-    """
-        Construct the lighteval command generic to all tasks/custom_tasks where vllm is deployed
-    """
     model = config['model'].strip()
     TASKS  = config["tasks"].strip()
     OUTPUT_DIR  = config.get("OUTPUT_DIR", "lighteval_resutls").strip()
     model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.85)},cache_dir={config.get('cache_dir', '.cache_vllm').strip()}"
     
     if config.get("model_type") == "base":
-        model_args = model_args + f",override_chat_template=True"
+        model_args = model_args + f",override_chat_template=False"
     else:
-        model_args = model_args + f",max_model_length=8192"
+        model_args = model_args + f",max_model_length={config.get('max_model_length')}"
+
+        lanuage_model_only = f",language_model_only={config.get('language_model_only')}" if config.get('language_model_only') else f""
+        enforce_eager = f",enforce_eager={config.get('enforce_eager')}" if config.get('enforce_eager') else f""
+        precision = f",dtype={config.get('dtype')}" if config.get('dtype') else ""
+
+        model_args = model_args + f"{lanuage_model_only}{enforce_eager}{precision}"
         
     max_samples = f"--max-samples {config.get('max_samples').strip()}" if config.get('max_samples') else ""
     save_details = f"--save-details " if config.get('save_details') else ""
@@ -38,28 +41,55 @@ def lighteval_vllm(config):
 
 
 def evalplus_qimma(config):
-
     model = config["model"]
     dataset = config["dataset"]
     backend = config.get("engine")
 
-    tp = f"--tp {config.get('tp')} " if (config.get('tp') and backend == 'vllm') else ""
+    tp = f"--tp {config.get('tp')} " if config.get('tp') else ""
     greedy = "--greedy" if config.get("greedy") else ""
     
     force_base_prompt =  f"--force_base_prompt" if config.get("model_type")=="base" else ""
     enable_thinking = f"--enable_thinking {config.get('thinking_mode')}"  if config.get('thinking_mode') else ""
-    output_file = f"--output-dir {config.get('output_dir')}"  if config.get('output_dir') else "--output-dir evalplus_results"
+    precision = f" --dtype {config.get('dtype')} " if config.get('dtype') else ""
+    output_file = f" --output-dir {config.get('output_dir')}"  if config.get('output_dir') else "--output-dir evalplus_results"
     command = (
         "evalplus.evaluate "
         f"--model {model} "
         f"--dataset {dataset} "         
         f"--backend {backend} "   
-        f"{tp} "
-        f"{greedy} "
-        f"{force_base_prompt} {enable_thinking} " 
+        f"{tp}"
+        f"{greedy}"
+        f"{force_base_prompt} {enable_thinking}" 
+        f"{precision}"
         f"{output_file}"
 
     )
+    return command
+
+def fannOrFlop(config):
+    model = config["model"]
+    evaluation_script = string.Template(config["evaluation_script"]).safe_substitute(os.environ)
+    chat_template = "--apply_chat_template " if ((config.get("model_type") != "base") and (evaluation_script == 'generate') ) else ""
+    # dp = "--dp " if (config.get("dp", None) and (evaluation_script == 'generate') ) else ""
+    tp = f"--tp {config.get('tp')} " if ((config.get('tp')) and (evaluation_script == 'generate')) else ""
+    max_model_length = f"--max_model_len {config.get('max_model_length')} " if ((config.get('max_model_length')) and (evaluation_script == 'generate')) else ""
+    precision = f"--dtype {config.get('dtype')} " if ((config.get('dtype')) and (evaluation_script == 'generate')) else ""
+    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}"
+    gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')}"
+    generation_dir = f"--gen_dir {gen_path_name} " if evaluation_script == 'bertscore' else ""
+
+    command = (
+        f"python {evaluation_script}.py "
+        f"--model {model} "
+        f"{chat_template}"
+        f"{tp}"
+        f"{max_model_length}"
+        f"{precision}"
+        # f"{dp}"
+        f"{generation_dir}"
+        f"{output_dir}"
+    )
+
     return command
 
 def eval_local(backend, command):       
@@ -72,26 +102,6 @@ def eval_local(backend, command):
     else:
         subprocess.run(f"{command}", shell=True ,check=True)
 
-def fannOrFlop(config):
-    model = config["model"]
-    evaluation_script = string.Template(config["evaluation_script"]).safe_substitute(os.environ)
-    chat_template = "--apply_chat_template " if ((config.get("model_type") != "base") and (evaluation_script == 'generate') ) else ""
-    dp = "--dp " if (config.get("dp", None) and (evaluation_script == 'generate') ) else ""
-    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}" #if (evaluation_script == 'bertScore') else ""
-    gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')}"
-    generation_dir = f"--gen_dir {gen_path_name} " if evaluation_script == 'bertscore' else ""
-
-    command = (
-        f"python {evaluation_script}.py "
-        f"--model {model} "
-        f"{chat_template}"
-        f"{dp}"
-        f"{generation_dir}"
-        f"{output_dir}"
-    )
-
-    return command
-
 eval_mapper = {
     "lighteval": lighteval_vllm,
     "evalplus_qimma": evalplus_qimma,
@@ -100,9 +110,8 @@ eval_mapper = {
 
 def main(args):
     with open(args.config) as config_file:
-        config = yaml.safe_load(config_file)
+        config = yaml.safe_load(os.path.expandvars(config_file.read()))
     
-    # eval_func = eval_mapper.get(args.eval)
     backend = config["backend"]
     eval_func = eval_mapper.get(backend)
     
