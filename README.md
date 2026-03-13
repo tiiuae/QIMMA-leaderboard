@@ -91,7 +91,7 @@ huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored 
 
 ```bash
 bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --framework <Valid options: all, LightEval, EvalPlus, FannOrFlop> --tp <tensor parallelism> --dtype <torch_type default auto>
-#example: bash run_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all --tp=8 --dtype auto
+#example: bash run_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all --tp=8 
 ```
 
 

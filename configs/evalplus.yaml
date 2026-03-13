@@ -6,6 +6,5 @@ tp: ${TP}
 dtype: ${PRECISION}
 dataset: mbbplus
 greedy: True
-dtype: auto
 output_file: evalplus_results
 backend: evalplus_qimma

@@ -3,7 +3,6 @@ model: ${MODEL_NAME}
 model_type: ${MODEL_TYPE} ##values: base or instruct
 evaluation_script: ${EVAL_SCRIPT} ##values: generate or bertscore
 tp: ${TP}
-dp: True
 max_model_length: ${MAX_MODEL_LEN}
 dtype: ${PRECISION}
 RESULTS_DIR: ../../../FannOrFlop_results #do not change: ../../../

@@ -1,0 +1,7 @@
+['/mnt/falcon-arabic/miniconda3/envs/qimma_eval/bin/python', '-m', 'vllm.entrypoints.openai.api_server', '--model', 'Qwen/Qwen3-4B-Base', '--host', '127.0.0.1', '--port', '8000', '--gpu-memory-utilization', '0.9', '--tensor-parallel-size', '8', '--dtype', 'auto', '--language-model-only', '--enforce-eager', '--max-model-len', '8192']
+Starting vLLM server with command:
+/mnt/falcon-arabic/miniconda3/envs/qimma_eval/bin/python -m vllm.entrypoints.openai.api_server --model Qwen/Qwen3-4B-Base --host 127.0.0.1 --port 8000 --gpu-memory-utilization 0.9 --tensor-parallel-size 8 --dtype auto --language-model-only --enforce-eager --max-model-len 8192
+Server process started (PID: 33190)
+Waiting for server to be ready at http://127.0.0.1:8000/health...
+✓ Server is ready!
+Running inference with 6941 prompts...

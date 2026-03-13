@@ -6,7 +6,6 @@ while [[ "$#" -gt 0 ]]; do
         --type) export MODEL_TYPE="$2"; shift ;;
         --framework) export FRAMEWORK="$2"; shift ;;
         --tp) export TP="$2"; shift ;;
-        --dtype) export DTYPE="$2"; shift ;;
     esac
     shift
 done

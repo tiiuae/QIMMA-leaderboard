@@ -8,18 +8,17 @@ def lighteval_vllm(config):
     model = config['model'].strip()
     TASKS  = config["tasks"].strip()
     OUTPUT_DIR  = config.get("OUTPUT_DIR", "lighteval_resutls").strip()
-    model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.85)},cache_dir={config.get('cache_dir', '.cache_vllm').strip()},language_model_only=True,enforce_eager=True,dtype=${config.get('dtype', 'auto')}"
+    model_args = f"model_name={model},tensor_parallel_size={config.get('tp', 1)},gpu_memory_utilization={config.get('gpu_memory_utilization', 0.8)},cache_dir={config.get('cache_dir', '.cache_vllm').strip()}"
     
     if config.get("model_type") == "base":
         model_args = model_args + f",override_chat_template=False"
-    else:
-        model_args = model_args + f",max_model_length={config.get('max_model_length')}"
+    model_args = model_args + f",max_model_length={config.get('max_model_length')}"
 
-        lanuage_model_only = f",language_model_only={config.get('language_model_only')}" if config.get('language_model_only') else f""
-        enforce_eager = f",enforce_eager={config.get('enforce_eager')}" if config.get('enforce_eager') else f""
-        precision = f",dtype={config.get('dtype')}" if config.get('dtype') else ""
+    lanuage_model_only = f",language_model_only={config.get('language_model_only')}" if config.get('language_model_only') else f""
+    enforce_eager = f",enforce_eager={config.get('enforce_eager')}" if config.get('enforce_eager') else f""
+    precision = f",dtype={config.get('dtype')}" if config.get('dtype') else ""
 
-        model_args = model_args + f"{lanuage_model_only}{enforce_eager}{precision}"
+    model_args = model_args + f"{lanuage_model_only}{enforce_eager}{precision}"
         
     max_samples = f"--max-samples {config.get('max_samples').strip()}" if config.get('max_samples') else ""
     save_details = f"--save-details " if config.get('save_details') else ""
@@ -37,6 +36,7 @@ def lighteval_vllm(config):
         f"{save_details} "
         
     )
+    print(f"Running command: {str(command.strip())}")
     return command.strip()
 
 
@@ -46,12 +46,11 @@ def evalplus_qimma(config):
     backend = config.get("engine")
 
     tp = f"--tp {config.get('tp')} " if config.get('tp') else ""
-    greedy = "--greedy" if config.get("greedy") else ""
+    greedy = "--greedy " if config.get("greedy") else ""
     
-    force_base_prompt =  f"--force_base_prompt" if config.get("model_type")=="base" else ""
-    enable_thinking = f"--enable_thinking {config.get('thinking_mode')}"  if config.get('thinking_mode') else ""
+    force_base_prompt =  f"--force_base_prompt " if config.get("model_type")=="base" else ""
     precision = f" --dtype {config.get('dtype')} " if config.get('dtype') else ""
-    output_file = f" --output-dir {config.get('output_dir')}"  if config.get('output_dir') else "--output-dir evalplus_results"
+    output_file = f" --output-dir {config.get('output_dir')} "  if config.get('output_dir') else "--output-dir evalplus_results "
     command = (
         "evalplus.evaluate "
         f"--model {model} "
@@ -59,11 +58,12 @@ def evalplus_qimma(config):
         f"--backend {backend} "   
         f"{tp}"
         f"{greedy}"
-        f"{force_base_prompt} {enable_thinking}" 
+        f"{force_base_prompt} " 
         f"{precision}"
         f"{output_file}"
 
     )
+    print(f"Running command: {command.strip()}")
     return command
 
 def fannOrFlop(config):
@@ -74,8 +74,8 @@ def fannOrFlop(config):
     tp = f"--tp {config.get('tp')} " if ((config.get('tp')) and (evaluation_script == 'generate')) else ""
     max_model_length = f"--max_model_len {config.get('max_model_length')} " if ((config.get('max_model_length')) and (evaluation_script == 'generate')) else ""
     precision = f"--dtype {config.get('dtype')} " if ((config.get('dtype')) and (evaluation_script == 'generate')) else ""
-    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')}"
-    gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')}"
+    output_dir = f"--out_dir {config.get('RESULTS_DIR', 'FannOrFlop_results')} "
+    gen_path_name = f"{config.get('RESULTS_DIR', 'FannOrFlop_results')} "
     generation_dir = f"--gen_dir {gen_path_name} " if evaluation_script == 'bertscore' else ""
 
     command = (
@@ -89,7 +89,7 @@ def fannOrFlop(config):
         f"{generation_dir}"
         f"{output_dir}"
     )
-
+    print(f"Running command: {command.strip()}")
     return command
 
 def eval_local(backend, command):       
