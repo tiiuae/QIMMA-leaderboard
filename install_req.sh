@@ -2,7 +2,6 @@
 #-----------------
 ##Set up lighteval
 #-----------------
-# PYTHON DEPENDENCIES: install LightEval in editable mode from its path, plus dependencies
 pip install -e frameworks/lighteval_qimma[multilingual,vllm]
 pip install -U vllm --extra-index-url https://wheels.vllm.ai/nightly
 pip install language_data
