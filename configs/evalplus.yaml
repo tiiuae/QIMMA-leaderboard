@@ -2,7 +2,8 @@ engine: vllm
 model: ${MODEL_NAME}
 
 model_type: ${MODEL_TYPE} ##values: base or instruct
-tp: ${TP} ## specify tensor parallelism required for vllm
+tp: ${TP}
+dtype: ${PRECISION}
 dataset: mbbplus
 greedy: True
 dtype: auto
