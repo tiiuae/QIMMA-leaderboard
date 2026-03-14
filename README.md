@@ -77,7 +77,7 @@ bash install_req.sh
 huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored locally  
 ```
 
-3. Modify the configs to specify any specific evaluation parameters (e.g., tp, dp, etc.) for each evaluation framework:
+3. Modify the configs to specify any specific evaluation parameters (e.g., tp, output file, etc.) for each evaluation framework:
 
 ```bash
 📁 QIMMA-leaderboard
@@ -91,7 +91,7 @@ huggingface-cli login --token <HF-token> ## ignore if evaluated model is stored 
 
 ```bash
 bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --framework <Valid options: all, LightEval, EvalPlus, FannOrFlop> --tp <tensor parallelism> --dtype <torch_type default auto>
-#example: bash run_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all --tp=8 
+#example: bash run_evals.sh --model Qwen/Qwen3-4B-Base --type base --framework all --tp 8 
 ```
 
 

@@ -6,6 +6,7 @@ while [[ "$#" -gt 0 ]]; do
         --type) export MODEL_TYPE="$2"; shift ;;
         --framework) export FRAMEWORK="$2"; shift ;;
         --tp) export TP="$2"; shift ;;
+        --dtype) export PRECISION="$2"; shift ;;
     esac
     shift
 done
@@ -34,11 +35,19 @@ case "${FRAMEWORK:-}" in
         ;;
 esac
 
+if [[ -z "${TP:-}" ]]; then
+    echo "TP will be automatically detected from config.json file"
+fi
+
+if [[ -z "${PRECISION:-}" ]]; then
+    echo "PRECISION default is auto"
+fi
+
 : "${MODEL_NAME:?MODEL_NAME required}"
 
 echo "🔍 Fetching model config for: $MODEL_NAME"
 
-read TP MAX_MODEL_LEN PRECISION <<< $(python - <<'EOF'
+read AUTO_TP MAX_MODEL_LEN AUTO_PRECISION <<< $(python - <<'EOF'
 import os
 import sys
 from huggingface_hub import hf_hub_download
@@ -94,6 +103,9 @@ else:
 print(tp, max_model_len, precision)
 EOF
 )
+
+TP=${TP:-$AUTO_TP}
+PRECISION=${PRECISION:-$AUTO_PRECISION}
 
 echo "---------------"
 echo "CURRENT SET UP:"
