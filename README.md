@@ -1,4 +1,4 @@
-<h1 align="center"><strong>QIMMA قِمّة ⛰</strong></h1>
+<h1 align="center"><strong>QIMMA ⛰ قِمّة</strong></h1>
 <h3 align="center">A quality-first Arabic LLM leaderboard that validates benchmarks before evaluating models.</h3>
 
 <p align="center">
