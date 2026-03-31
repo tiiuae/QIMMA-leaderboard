@@ -1,3 +1,4 @@
 */logs/
 .cache_vllm/
 *_results/
+*.log

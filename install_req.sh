@@ -23,5 +23,6 @@ export NLTK_DATA="${CONDA_PREFIX}/share/nltk_data"
 mkdir -p "${NLTK_DATA}"
 python -c "import nltk; nltk.download('punkt', quiet=True)"
 
+uv pip install pyyaml
 uv pip install vllm transformers --upgrade 
 uv pip install "numpy<2" &&  uv pip install language_data
