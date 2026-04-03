@@ -139,8 +139,8 @@ bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --f
 ```bibtex
 @misc{alqadi2026qimma,
   title     = {Are Arabic Benchmarks Reliable? QIMMA's Quality-First Approach to LLM Evaluation},
-  author    = {AlQadi, Leen and Alzubaidi, Ahmed and Alobeidli, Hamza and Alhammadi, Maitha 
-               and Alyafeai, Mohammed and Alsuwaidi, Shaikha and Alkaabi, Omar 
+  author    = {AlQadi, Leen and Alzubaidi, Ahmed and Alyafeai, Mohammed and Alobeidli, Hamza
+               and Alhammadi, Maitha and Alsuwaidi, Shaikha and Alkaabi, Omar 
                and Boussaha, Basma El Amel and Hacid, Hakim},
   year      = {2026},
   institution = {Technology Innovation Institute, Abu Dhabi, UAE}
