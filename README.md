@@ -6,7 +6,7 @@
   &nbsp;•&nbsp;
   <a href="https://huggingface.co/spaces/qimma/leaderboard">🏆 Leaderboard</a>
   &nbsp;•&nbsp;
-  <a href="https://arxiv.com/">📄 Paper</a>
+  <a href="https://arxiv.org/pdf/2604.03395">📄 Paper</a>
 </p>
 
 
@@ -137,12 +137,13 @@ bash run_evals.sh --model <model_name> --type <model_type: base or instruct> --f
 ## 📚 Citation
 
 ```bibtex
-@misc{alqadi2026qimma,
-  title     = {Are Arabic Benchmarks Reliable? QIMMA's Quality-First Approach to LLM Evaluation},
-  author    = {AlQadi, Leen and Alzubaidi, Ahmed and Alyafeai, Mohammed and Alobeidli, Hamza
-               and Alhammadi, Maitha and Alsuwaidi, Shaikha and Alkaabi, Omar 
-               and Boussaha, Basma El Amel and Hacid, Hakim},
-  year      = {2026},
-  institution = {Technology Innovation Institute, Abu Dhabi, UAE}
+@misc{alqadi2026arabicbenchmarksreliableqimmas,
+      title={Are Arabic Benchmarks Reliable? QIMMA's Quality-First Approach to LLM Evaluation}, 
+      author={Leen AlQadi and Ahmed Alzubaidi and Mohammed Alyafeai and Hamza Alobeidli and Maitha Alhammadi and Shaikha Alsuwaidi and Omar Alkaabi and Basma El Amel Boussaha and Hakim Hacid},
+      year={2026},
+      eprint={2604.03395},
+      archivePrefix={arXiv},
+      primaryClass={cs.CL},
+      url={https://arxiv.org/abs/2604.03395}, 
 }
 ```
