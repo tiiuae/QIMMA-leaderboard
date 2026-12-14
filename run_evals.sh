@@ -1,162 +1,143 @@
 #!/bin/bash
+# Evaluate an instruct (chat) model on the QIMMA v2 benchmarks.
+#
+#   bash run_evals.sh --model Qwen/Qwen3-8B [--framework all|lmeval|evalplus|fannorflop]
+#                     [--output-dir results] [--tp N] [--dtype auto|bfloat16|...]
+#                     [--think-end-token TOKEN]
+#
+# Runs the same commands as the leaderboard jobs, on one node with all its GPUs:
+#   lmeval      LM Evaluation Harness (QIMMA fork): MCQ, ArabLegalQA, MizanQA, ...
+#   evalplus    EvalPlus: 3LM HumanEval+ and MBPP+ (Arabic), pass@1
+#   fannorflop  FannOrFlop: poem explanation, scored by an LLM judge
+#
+# Reasoning is left at the model's default. The end-of-thinking delimiter is
+# read from the chat template (qimma/detect_thinking.py); --think-end-token
+# overrides it.
 set -euo pipefail
+
+FRAMEWORK=all
+OUTPUT_DIR=results
+THINK_OVERRIDE=""
 while [[ "$#" -gt 0 ]]; do
     case $1 in
-        --model) export MODEL_NAME="$2"; shift ;;
-        --type) export MODEL_TYPE="$2"; shift ;;
-        --framework) export FRAMEWORK="$2"; shift ;;
-        --tp) export TP="$2"; shift ;;
-        --dtype) export PRECISION="$2"; shift ;;
+        --model) MODEL_NAME="$2"; shift ;;
+        --framework) FRAMEWORK="$2"; shift ;;
+        --output-dir) OUTPUT_DIR="$2"; shift ;;
+        --tp) TP_OVERRIDE="$2"; shift ;;
+        --dtype) DTYPE_OVERRIDE="$2"; shift ;;
+        --think-end-token) THINK_OVERRIDE="$2"; shift ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) echo "Error: unknown argument '$1'"; exit 1 ;;
     esac
     shift
 done
 
-# Validate required arguments
 if [[ -z "${MODEL_NAME:-}" ]]; then
-    echo "Error: --model is required! example --model Qwen/Qwen3-4B-Base"
+    echo "Error: --model is required, for example --model Qwen/Qwen3-8B"
     exit 1
 fi
-if [[ -z "${MODEL_TYPE:-}" ]]; then
-    echo "Error: --type is required! example --type base"
-    exit 1
-fi
-case "${FRAMEWORK:-}" in
-    all|LightEval|EvalPlus|FannOrFlop)
-        ;;
+case "${FRAMEWORK}" in
+    all|lmeval|evalplus|fannorflop) ;;
     *)
-        echo "Error: --framework is missing or unknown value '${FRAMEWORK:-}'!"
-        echo "Choose one of the following values:"
-        echo "<flag>          <desc>"
-        echo "all             runs all frameworks sequentially"
-        echo "LightEval       runs the LightEval framework"
-        echo "EvalPlus        runs the EvalPlus framework"
-        echo "FannOrFlop      runs the FannOrFlop framework"
+        echo "Error: unknown --framework '${FRAMEWORK}'. Choose one of:"
+        echo "  all         all three frameworks, in sequence (default)"
+        echo "  lmeval      LM Evaluation Harness"
+        echo "  evalplus    EvalPlus"
+        echo "  fannorflop  FannOrFlop"
         exit 1
         ;;
 esac
 
-if [[ -z "${TP:-}" ]]; then
-    echo "TP will be automatically detected from config.json file"
-fi
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export MODEL_NAME
+mkdir -p "${OUTPUT_DIR}/logs"
+OUTPUT_DIR="$(cd "${OUTPUT_DIR}" && pwd)"
+LOG_DIR="${OUTPUT_DIR}/logs"
 
-if [[ -z "${PRECISION:-}" ]]; then
-    echo "PRECISION default is auto"
-fi
+# vLLM settings used on the leaderboard. torch.compile is off for EvalPlus and
+# FannOrFlop; lm-eval runs with vLLM's defaults (see run_lmeval).
+export VLLM_WORKER_MULTIPROC_METHOD=spawn
+export VLLM_FLASH_ATTN_VERSION="${VLLM_FLASH_ATTN_VERSION:-2}"
+export VLLM_TORCH_COMPILE_LEVEL="${VLLM_TORCH_COMPILE_LEVEL:-0}"
+export VLLM_USE_DEEP_GEMM="${VLLM_USE_DEEP_GEMM:-0}"
+export VLLM_MOE_USE_DEEP_GEMM="${VLLM_MOE_USE_DEEP_GEMM:-0}"
+# Runtime fixes for vLLM and lm-eval (retry of empty answers after thinking,
+# engine arguments, freeing GPU memory before the judge loads, ...).
+export PYTHONPATH="${REPO_DIR}/qimma/site${PYTHONPATH:+:${PYTHONPATH}}"
 
-: "${MODEL_NAME:?MODEL_NAME required}"
+echo "🔽 Downloading ${MODEL_NAME}"
+hf download "${MODEL_NAME}" >/dev/null
 
-echo "🔍 Fetching model config for: $MODEL_NAME"
-
-read AUTO_TP MAX_MODEL_LEN AUTO_PRECISION <<< $(python - <<'EOF'
-import os
-import sys
-from huggingface_hub import hf_hub_download
-import json
-
-model = os.environ["MODEL_NAME"]
-gpus = int(os.popen("nvidia-smi -L | wc -l").read().strip())
-
-# Download only config.json
-config_path = hf_hub_download(repo_id=model, filename="config.json")
-with open(config_path) as f:
-    cfg = json.load(f)
-
-def get_attr(cfg, *attrs):
-    for attr in attrs:
-        if attr in cfg:
-            return cfg[attr]
-        # Check nested configs
-        for nested_name in ["text_config", "language_config", "llm_config", "language_model_config", "vision_config"]:
-            nested = cfg.get(nested_name, {})
-            if isinstance(nested, dict) and attr in nested:
-                return nested[attr]
-    return None
-
-heads        = get_attr(cfg, "num_attention_heads")
-vocab        = get_attr(cfg, "vocab_size")
-vision_heads = get_attr(cfg, "num_heads")
-max_pos      = get_attr(cfg, "max_position_embeddings")
-dtype        = get_attr(cfg, "torch_dtype", "dtype")
-
-# Cap max model len
-max_model_len = min(max_pos, 8192) if max_pos is not None else 2048
-
-# Precision
-if dtype is None or dtype == "float32":
-    precision = "bfloat16"
-else:
-    precision = "auto"
-
-# Tensor parallelism
-if heads is None:
-    print(f"WARNING: could not find num_attention_heads for {model}", file=sys.stderr)
-    tp = 1
-else:
-    valid = [
-        tp for tp in range(1, gpus + 1)
-        if heads % tp == 0
-        and (vocab is None or vocab % tp == 0)
-        and (vision_heads is None or vision_heads % tp == 0)
-    ]
-    tp = max(valid) if valid else 1
-
-print(tp, max_model_len, precision)
+python - <<'EOF'
+import nltk
+nltk.download('punkt', quiet=True)
+nltk.download('punkt_tab', quiet=True)
 EOF
-)
 
-TP=${TP:-$AUTO_TP}
-PRECISION=${PRECISION:-$AUTO_PRECISION}
+read -r AUTO_TP MAX_MODEL_LEN AUTO_DTYPE <<< "$(python "${REPO_DIR}/qimma/resolve_model.py")"
+TP="${TP_OVERRIDE:-${AUTO_TP}}"
+PRECISION="${DTYPE_OVERRIDE:-${AUTO_DTYPE}}"
+GPUS="$(nvidia-smi -L | wc -l)"
+THINK_END="${THINK_OVERRIDE:-$(python "${REPO_DIR}/qimma/detect_thinking.py")}"
 
-echo "---------------"
-echo "CURRENT SET UP:"
-echo "---------------"
-echo "Model Name: $MODEL_NAME"
-echo "Model Type: $MODEL_TYPE"
-echo "Framework to run: $FRAMEWORK"
-export TP
-echo "TP: $TP"
-export MAX_MODEL_LEN
-echo "MAX_MODEL_LEN: $MAX_MODEL_LEN"
-export PRECISION
-echo "PRECISION: $PRECISION"
+echo "----------------"
+echo "Model:      ${MODEL_NAME}"
+echo "Frameworks: ${FRAMEWORK}"
+echo "GPUs:       ${GPUS} (EvalPlus and FannOrFlop use TP=${TP})"
+echo "dtype:      ${PRECISION}"
+echo "Thinking:   ${THINK_END:-off}"
+echo "Output:     ${OUTPUT_DIR}"
+echo "----------------"
 
-run_lighteval() {
-    echo "--------------------"
-    echo "LIGHTEVAL FRAMEWORK"
-    echo "--------------------"
-    python eval_functs.py -c configs/lighteval.yaml | tee logs/lighteval.log
+run_lmeval() {
+    echo "▶️ LM Evaluation Harness"
+    local extra
+    if [[ -n "${THINK_END}" ]]; then
+        extra=(--enable-thinking --think-end-token "${THINK_END}")
+    else
+        extra=(--no-enable-thinking)
+    fi
+    # The launcher picks TP and DP itself.
+    env -u TORCHDYNAMO_DISABLE -u TORCH_COMPILE -u VLLM_DISABLE_COMPILE \
+        python "${REPO_DIR}/qimma/run_qimma_lmeval.py" \
+        --output-path "${OUTPUT_DIR}/lmeval" \
+        --model-path "${MODEL_NAME}" \
+        "${extra[@]}" 2>&1 | tee "${LOG_DIR}/lmeval.log"
+    # MedArabiQ mixes exact-match and judge-scored subtasks: add its group score.
+    python "${REPO_DIR}/qimma/group_scores.py" "${OUTPUT_DIR}/lmeval"
 }
 
 run_evalplus() {
-    echo "--------------------"
-    echo "EVALPLUS FRAMEWORK"
-    echo "--------------------"
-    python eval_functs.py -c configs/evalplus.yaml | tee logs/evalplus.log
+    echo "▶️ EvalPlus"
+    evalplus.evaluate --model "${MODEL_NAME}" \
+        --dataset mbbplus \
+        --backend vllm \
+        --tp "${TP}" \
+        --greedy \
+        --trust_remote_code True \
+        --dtype "${PRECISION}" \
+        --output-dir "${OUTPUT_DIR}/evalplus" 2>&1 | tee "${LOG_DIR}/evalplus.log"
 }
 
 run_fannorflop() {
-    echo "--------------------"
-    echo "FANNORFLOP FRAMEWORK"
-    echo "--------------------"
-    export EVAL_SCRIPT="generate"
-    python eval_functs.py -c configs/FannOrFlop.yaml | tee logs/FannOrFlop_generate.log
-    export EVAL_SCRIPT="bertscore"
-    python eval_functs.py -c configs/FannOrFlop.yaml | tee logs/FannOrFlop_bertScore.log
+    echo "▶️ FannOrFlop"
+    # 32k context: reasoning models need the room before they answer.
+    local extra=(--apply_chat_template --max_model_len 32768 --dp "$(( GPUS / TP ))")
+    [[ -n "${THINK_END}" ]] && extra+=(--enable_thinking --thinking_end_token "${THINK_END}")
+    (
+        cd "${REPO_DIR}/frameworks/FannOrFlop/evaluation"
+        python generate.py --model "${MODEL_NAME}" --provider vllm --trust_remote_code \
+            "${extra[@]}" 2>&1 | tee "${LOG_DIR}/FannOrFlop_generate.log"
+        # Judge: Qwen/Qwen3.5-27B by default (--judge_model to change it).
+        python open_judge.py --model "${MODEL_NAME}" --out_dir "${OUTPUT_DIR}/fannorflop" \
+            2>&1 | tee "${LOG_DIR}/FannOrFlop_judge.log"
+    )
 }
 
-case $FRAMEWORK in
-    all)
-        run_lighteval
-        run_evalplus
-        run_fannorflop
-        ;;
-    LightEval)
-        run_lighteval
-        ;;
-    EvalPlus)
-        run_evalplus
-        ;;
-    FannOrFlop)
-        run_fannorflop
-        ;;
+case "${FRAMEWORK}" in
+    all) run_lmeval; run_evalplus; run_fannorflop ;;
+    lmeval) run_lmeval ;;
+    evalplus) run_evalplus ;;
+    fannorflop) run_fannorflop ;;
 esac
+echo "✅ Done: results in ${OUTPUT_DIR}"

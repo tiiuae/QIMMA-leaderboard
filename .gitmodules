@@ -1,9 +1,9 @@
-[submodule "frameworks/lighteval_qimma"]
-	path = frameworks/lighteval_qimma
-	url = https://github.com/tiiuae/lighteval_qimma.git
 [submodule "frameworks/evalplus_qimma"]
 	path = frameworks/evalplus_qimma
 	url = https://github.com/tiiuae/evalplus_qimma.git
 [submodule "frameworks/FannOrFlop"]
 	path = frameworks/FannOrFlop
 	url = https://github.com/tiiuae/FannOrFlop.git
+[submodule "frameworks/qimma-lm-evaluation-harness"]
+	path = frameworks/qimma-lm-evaluation-harness
+	url = https://github.com/tiiuae/qimma-lm-evaluation-harness.git
