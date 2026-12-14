@@ -297,6 +297,7 @@ def _patch_lmeval_vllm(module):
             out = original(self, *args, **kwargs)
         finally:
             self.cache_hook = hook
+        _restore_hf_configs()
         if os.environ.get("QIMMA_FREE_ENGINE_BEFORE_SCORING", "1") == "1" \
                 and getattr(self, "data_parallel_size", 1) <= 1 and getattr(self, "model", None) is not None:
             _free_vllm_engine(self)
@@ -304,6 +305,28 @@ def _patch_lmeval_vllm(module):
 
     generate_until._qimma_patched = True
     cls.generate_until = generate_until
+
+
+def _restore_hf_configs():
+    # When vLLM loads a model whose type is in its own config registry (qwen3_5,
+    # qwen3_5_moe, ...), it registers its config class in transformers'
+    # AutoConfig for the whole process. The LLM judge (Qwen3.5-27B, type
+    # qwen3_5) then loaded with vLLM's class and failed with "'Qwen3_5Config'
+    # object has no attribute 'vocab_size'" (Cloudflare/clef, Qwen3.8-27B).
+    # Generation is over: drop the registrations that shadow a transformers
+    # built-in class, so the judge loads with the transformers one.
+    try:
+        from transformers.models.auto.configuration_auto import CONFIG_MAPPING, CONFIG_MAPPING_NAMES
+        extra = getattr(CONFIG_MAPPING, "_extra_content", None)
+        if not isinstance(extra, dict):
+            return
+        shadowed = [key for key in extra if key in CONFIG_MAPPING_NAMES]
+        for key in shadowed:
+            del extra[key]
+        if shadowed:
+            print(f"[qimma] judge: transformers config classes restored for {shadowed}", flush=True)
+    except Exception as exc:
+        print(f"[qimma] config restore warning: {exc}", flush=True)
 
 
 def _free_vllm_engine(lm):
