@@ -11,6 +11,8 @@ vLLM worker processes too. They only change what fails otherwise:
   trust_remote_code, which every suite already uses for the model itself;
 * vLLM runs text-only (QIMMA has no image inputs) and takes optional engine
   arguments from QIMMA_ENGINE_ARGS / QIMMA_ENGINE_OVERRIDES;
+* multi-node runs (QIMMA_PP_SIZE > 1) put every vLLM engine on the Ray cluster,
+  pipeline-parallel across nodes;
 * lm-eval frees the evaluated model before its LLM judge is loaded;
 * compatibility shims for transformers / sentencepiece / brotli versions.
 """
@@ -87,11 +89,24 @@ def _patch_engine_args(module):
 
         @functools.wraps(original_init)
         def __init__(self, *args, _orig=original_init, **kwargs):
+            _apply_multinode(kwargs)
             _apply_text_only(kwargs)
             _orig(self, *args, **kwargs)
 
         __init__._qimma_patched = True
         cls.__init__ = __init__
+
+
+def _apply_multinode(kwargs):
+    # Multi-node runs (QIMMA_PP_SIZE > 1, set by run_evals.sh on the head node):
+    # every suite's offline vLLM engine runs on the Ray cluster spanning the
+    # nodes, tensor-parallel inside a node and pipeline-parallel across nodes.
+    # The suites need no changes and their prompts stay the same.
+    import os
+    pp = int(os.environ.get("QIMMA_PP_SIZE", "1") or 1)
+    if pp > 1:
+        kwargs.setdefault("pipeline_parallel_size", pp)
+        kwargs.setdefault("distributed_executor_backend", "ray")
 
 
 def _apply_text_only(kwargs):
