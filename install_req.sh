@@ -1,28 +1,24 @@
 #!/bin/bash
+# Install the QIMMA v2 evaluation stack into the active Python environment.
+# The leaderboard runs vLLM 0.30.0, torch 2.13.0 and transformers 5.20.2.
+set -euo pipefail
 
-pip install --upgrade pip  uv
+pip install --upgrade pip uv
 
+# vLLM first, so the frameworks below keep its torch and transformers.
+uv pip install "vllm==0.30.0" "transformers==5.20.2"
 
-#-----------------
-##Set up lighteval
-#-----------------
+# LM Evaluation Harness, QIMMA fork (the qimma_* tasks)
+uv pip install -e "frameworks/qimma-lm-evaluation-harness[vllm]"
 
-uv pip install -e frameworks/lighteval_qimma[multilingual,vllm]
-
-#----------------------
-##Set up evalplus_qimma
-#----------------------
+# EvalPlus, QIMMA fork (3LM HumanEval+ and MBPP+)
 uv pip install -e frameworks/evalplus_qimma
 
-#------------------
-##Set up FannorFlop
-#------------------
+# FannOrFlop (generation and the LLM judge)
 uv pip install -r frameworks/FannOrFlop/requirements.txt
 
-export NLTK_DATA="${CONDA_PREFIX}/share/nltk_data"
-mkdir -p "${NLTK_DATA}"
-python -c "import nltk; nltk.download('punkt', quiet=True)"
-
-uv pip install pyyaml
-uv pip install vllm transformers --upgrade 
-uv pip install "numpy<2" &&  uv pip install language_data
+python - <<'EOF'
+import nltk
+nltk.download('punkt', quiet=True)
+nltk.download('punkt_tab', quiet=True)
+EOF

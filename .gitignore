@@ -1,4 +1,7 @@
+results/
 */logs/
 .cache_vllm/
 *_results/
 *.log
+__pycache__/
+frameworks/FannOrFlop/evaluation/generations/
