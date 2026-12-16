@@ -11,6 +11,8 @@ vLLM worker processes too. They only change what fails otherwise:
   trust_remote_code, which every suite already uses for the model itself;
 * vLLM runs text-only (QIMMA has no image inputs) and takes optional engine
   arguments from QIMMA_ENGINE_ARGS / QIMMA_ENGINE_OVERRIDES;
+* multi-node runs (QIMMA_PP_SIZE > 1) put every vLLM engine on the Ray cluster,
+  pipeline-parallel across nodes;
 * lm-eval frees the evaluated model before its LLM judge is loaded;
 * compatibility shims for transformers / sentencepiece / brotli versions.
 """
@@ -87,11 +89,24 @@ def _patch_engine_args(module):
 
         @functools.wraps(original_init)
         def __init__(self, *args, _orig=original_init, **kwargs):
+            _apply_multinode(kwargs)
             _apply_text_only(kwargs)
             _orig(self, *args, **kwargs)
 
         __init__._qimma_patched = True
         cls.__init__ = __init__
+
+
+def _apply_multinode(kwargs):
+    # Multi-node runs (QIMMA_PP_SIZE > 1, set by run_evals.sh on the head node):
+    # every suite's offline vLLM engine runs on the Ray cluster spanning the
+    # nodes, tensor-parallel inside a node and pipeline-parallel across nodes.
+    # The suites need no changes and their prompts stay the same.
+    import os
+    pp = int(os.environ.get("QIMMA_PP_SIZE", "1") or 1)
+    if pp > 1:
+        kwargs.setdefault("pipeline_parallel_size", pp)
+        kwargs.setdefault("distributed_executor_backend", "ray")
 
 
 def _apply_text_only(kwargs):
@@ -297,6 +312,7 @@ def _patch_lmeval_vllm(module):
             out = original(self, *args, **kwargs)
         finally:
             self.cache_hook = hook
+        _restore_hf_configs()
         if os.environ.get("QIMMA_FREE_ENGINE_BEFORE_SCORING", "1") == "1" \
                 and getattr(self, "data_parallel_size", 1) <= 1 and getattr(self, "model", None) is not None:
             _free_vllm_engine(self)
@@ -304,6 +320,28 @@ def _patch_lmeval_vllm(module):
 
     generate_until._qimma_patched = True
     cls.generate_until = generate_until
+
+
+def _restore_hf_configs():
+    # When vLLM loads a model whose type is in its own config registry (qwen3_5,
+    # qwen3_5_moe, ...), it registers its config class in transformers'
+    # AutoConfig for the whole process. The LLM judge (Qwen3.5-27B, type
+    # qwen3_5) then loaded with vLLM's class and failed with "'Qwen3_5Config'
+    # object has no attribute 'vocab_size'" (Cloudflare/clef, Qwen3.8-27B).
+    # Generation is over: drop the registrations that shadow a transformers
+    # built-in class, so the judge loads with the transformers one.
+    try:
+        from transformers.models.auto.configuration_auto import CONFIG_MAPPING, CONFIG_MAPPING_NAMES
+        extra = getattr(CONFIG_MAPPING, "_extra_content", None)
+        if not isinstance(extra, dict):
+            return
+        shadowed = [key for key in extra if key in CONFIG_MAPPING_NAMES]
+        for key in shadowed:
+            del extra[key]
+        if shadowed:
+            print(f"[qimma] judge: transformers config classes restored for {shadowed}", flush=True)
+    except Exception as exc:
+        print(f"[qimma] config restore warning: {exc}", flush=True)
 
 
 def _free_vllm_engine(lm):
